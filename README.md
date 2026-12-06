@@ -46,9 +46,15 @@ card that carries the number, and the guideline text is quoted above it.
 
 ## Overview
 
-### UI - JavaFX
+### UI - Medication Review, Phenotypes
 
-<img width="1235" height="848" src="https://github.com/user-attachments/assets/f7d4f927-9c50-4aae-b3e7-a04e91881834" />
+<img width="2559" height="1388" src="https://github.com/user-attachments/assets/e03bd26d-c0c7-4a55-a54f-a02a6b7974d2" />
+
+<img width="2559" height="1388" src="https://github.com/user-attachments/assets/1be8138f-b471-4d64-8362-8e1bc78ce0b3" />
+
+### UI - Individual Cards
+
+<img width="2169" height="1092" src="https://github.com/user-attachments/assets/04c574e1-daa4-46fd-b982-12a8f0e42572" />
 
 ## Where to download
 
@@ -230,26 +236,38 @@ or the suggestions would depend on what happens to be in the environment:
 python tools/compare_knn.py --db data/cypgx.db
 ```
 
-## Validation
+## Medication review
 
-Diplotypes from the CDC's GeT-RM reference panel resolved 652 of 663 (98.3%),
-or 99.4% excluding the seven where GeT-RM itself reports no consensus.
-Activity-score banding was checked against CPIC across all 16,836 CYP2D6
-diplotypes. A rebuild five weeks later against CPIC v1.61.0 changed no
-phenotype and no recommendation for the six drugs in scope.
+Opt-in. Name the medications someone is taking and the engine reviews them
+against the report — in the client's medication box, as `--medication` on the
+CLI, or as `POST /plan`. With no medications it stays the plain report.
 
-## Panel restriction
+It can only discuss drugs the report already covers; anything else comes back
+in `not_covered`.
 
-A reported diplotype is not an observation of a genome. It is an observation of
-whichever alleles the assay interrogated, with `*1` filled in everywhere else —
-so `*1/*1` from a two-allele panel and `*1/*1` from sequencing print
-identically and mean different things. Two experiments measure that gap against
-GeT-RM, whose true diplotypes are known.
+**Each card leads with CPIC's own words**: the recommendation and its
+implications, quoted with a link to the guideline, under a heading that says
+whose they are. Where CPIC declines to advise, the card says so rather than
+reprinting the literal "No recommendation" the table carries.
 
-Phenotype accuracy when each true diplotype is masked down to what a given
-panel would have reported, then re-resolved. The posterior is deliberately 
-not exposed through the report contract: on these
-results it would improve one gene of three and degrade another. 
+**Below that, separately headed, is a derived score.** A strong inhibitor in
+the list drops its gene to the bottom rung of the phenotype ladder and a
+moderate one steps it down a rung. Then four terms:
+
+| Term | Weight | Source |
+| --- | --- | --- |
+| `classification` | 3.0 | CPIC strength: Strong 1.0, Moderate 0.6, Optional 0.3 |
+| `evidence` | 1.0 | CPIC level: A 1.0 down to D 0.1 |
+| `toxicity` | 2.0 | Strongest ClinPGx toxicity annotation: 1A 1.0 down to 4 0.1 |
+| `phenoconversion` | 2.5 | Flat, if an inhibitor moved a gene CPIC pairs with this drug |
+
+Maximum 8.5, every term printed beside the total. A high total means more to
+discuss, never a better drug. Where CPIC declines to advise, the
+classification term is undefined rather than zero and no total is printed, and
+an abstention is a result, not a low score.
+
+Cards scoring 3.0 or above, or abstaining, also list same-class candidates to
+raise in conversation.
 
 ## Predictive analytics
 
@@ -270,6 +288,19 @@ It's retrieval, not inference. Nothing there is fitted; the features are publish
 metadata. Distance measures how alike two drugs are in how well they have been
 studied and which enzymes clear them, not how likely either is to work, so a
 candidate is a reason to raise something in conversation and nothing more.
+
+## Panel restriction
+
+A reported diplotype is not an observation of a genome. It is an observation of
+whichever alleles the assay interrogated, with `*1` filled in everywhere else —
+so `*1/*1` from a two-allele panel and `*1/*1` from sequencing print
+identically and mean different things. Two experiments measure that gap against
+GeT-RM, whose true diplotypes are known.
+
+Phenotype accuracy when each true diplotype is masked down to what a given
+panel would have reported, then re-resolved. The posterior is deliberately 
+not exposed through the report contract: on these
+results it would improve one gene of three and degrade another.
 
 ## The model
 
@@ -354,6 +385,14 @@ A panel induces a partition of diplotype space; a narrower panel is a coarser
 partition; the Brier gain tracks how much phenotype uncertainty survives the
 observation. It is largest where the partition is coarsest and vanishes when
 the mask becomes injective.
+
+## Validation
+
+Diplotypes from the CDC's GeT-RM reference panel resolved 652 of 663 (98.3%),
+or 99.4% excluding the seven where GeT-RM itself reports no consensus.
+Activity-score banding was checked against CPIC across all 16,836 CYP2D6
+diplotypes. A rebuild five weeks later against CPIC v1.61.0 changed no
+phenotype and no recommendation for the six drugs in scope.
 
 ## Sources and licences
 
