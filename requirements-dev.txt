@@ -1,3 +1,4 @@
 # Build-time only. The engine and client need nothing here to run.
 -r requirements.txt
 pyinstaller>=6.4
+scikit-learn>=1.4

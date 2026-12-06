@@ -35,6 +35,13 @@ card that carries the number, and the guideline text is quoted above it.
 > [!IMPORTANT]
 > *Educational prototype — not for clinical use or medical decisions.*
 
+> [!NOTE]
+> Coursework for BMI 530 at Stony Brook University. Not a product of,
+> reviewed by, or endorsed by Stony Brook University or Stony Brook
+> Medicine, and not affiliated with either beyond being written for that
+> course. The mark in the application header and the banner above identify
+> the course, not an endorsement.
+
 ---
 
 ## Overview
