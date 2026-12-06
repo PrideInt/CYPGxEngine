@@ -215,6 +215,16 @@ reviewed by, or endorsed by Stony Brook University or Stony Brook
 Medicine, and not affiliated with either beyond being written for that
 course.
 
+Licences
+--------
+This application's own code is MIT licensed. The bundled typefaces are
+under the SIL Open Font License 1.1. cypgx.db, inside the engine folder,
+is built from CPIC and from ClinPGx: the ClinPGx clinical annotations and
+drug labels in it are licensed CC BY-SA 4.0, which is a share-alike
+licence, and guideline and annotation text is reproduced verbatim and
+attributed in every report. Full detail is in NOTICE.md in the source
+repository.
+
 Windows, Linux and Apple Silicon. On an Intel Mac the window will fail to
 open: rebuild with the `mac` JavaFX classifier in place of `mac-aarch64`,
 see client/pom.xml.
@@ -263,6 +273,16 @@ Coursework for BMI 530 at Stony Brook University. Not a product of,
 reviewed by, or endorsed by Stony Brook University or Stony Brook
 Medicine, and not affiliated with either beyond being written for that
 course.
+
+Licences
+--------
+This application's own code is MIT licensed. The bundled typefaces are
+under the SIL Open Font License 1.1. cypgx.db, inside the engine folder,
+is built from CPIC and from ClinPGx: the ClinPGx clinical annotations and
+drug labels in it are licensed CC BY-SA 4.0, which is a share-alike
+licence, and guideline and annotation text is reproduced verbatim and
+attributed in every report. Full detail is in NOTICE.md in the source
+repository.
 
 Built for $PLATFORM. It will not run on another operating system; build it
 there instead.

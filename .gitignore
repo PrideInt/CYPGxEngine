@@ -32,6 +32,7 @@
 !/.gitignore
 !/.gitattributes
 !/LICENSE
+!/NOTICE.md
 !/README.md
 !/.github/workflows/*.yml
 

@@ -44,6 +44,16 @@ card that carries the number, and the guideline text is quoted above it.
 
 ---
 
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+MIT does **not** cover the data. `data/cypgx.db` is generated at build time and
+is copied into the packaged distributions, so a release you download carries
+material this licence does not govern — principally the ClinPGx clinical
+annotations, which are **CC BY-SA 4.0** and share-alike. Bundled typefaces are
+SIL OFL 1.1. Full detail in [NOTICE.md](NOTICE.md).
+
 ## Overview
 
 ### UI - Medication Review, Phenotypes

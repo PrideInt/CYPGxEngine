@@ -1,19 +1,27 @@
 Bundled typefaces
 =================
 
-Both faces are licensed under the SIL Open Font License, Version 1.1.
+Cascadia Mono is licensed under the SIL Open Font License, Version 1.1.
 The full licence text is in OFL.txt in this directory.
 
 Cascadia Mono
   Copyright (c) Microsoft Corporation
   https://github.com/microsoft/cascadia-code
   Release v2404.23, static instances.
-  Used for data: diplotypes, activity scores, lookup keys, and UI chrome.
+  Regular, Bold, Italic and BoldItalic are bundled and loaded. The whole
+  interface is set in them: weight separates structure from content, and
+  italic marks an absence — a value the source does not carry, or a
+  recommendation the guideline declines to make.
 
 Courier Prime
   Copyright (c) Quote-Unquote Apps
   https://github.com/quoteunquoteapps/CourierPrime
-  Used for prose: CPIC consultation text, implications, and notes.
+  Also under the SIL Open Font License, Version 1.1.
+  Present in this directory but NOT loaded by the application as of
+  BETA-1.4. It carried the prose and the italics until Cascadia's own
+  italic was bundled. The files are retained, so the licence still
+  applies and this notice still stands; they can be deleted outright
+  without affecting the build.
 
 Neither font is modified. They are redistributed under the terms of the
 OFL, which permits bundling with software provided they are not sold on
