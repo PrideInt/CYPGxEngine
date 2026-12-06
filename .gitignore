@@ -25,7 +25,9 @@
 !/data/getrm_diplotypes.csv
 !/data/getrm_normalized.csv
 !/data/cohort.csv
-#!/docs/**/*.md
+!/docs/run.gif
+!/docs/run-2.gif
+!/docs/run-3.gif
 #!/docs/**/*.tex
 
 # REPO
