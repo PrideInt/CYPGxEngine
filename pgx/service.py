@@ -3,7 +3,8 @@ import os
 import sys
 
 def base_dir():
-    """Where cypgx.db is expected to sit.
+    """
+    Where cypgx.db is expected to sit.
 
     Frozen by PyInstaller the engine is an executable in a folder of its own,
     and the knowledge base travels beside it. Run from a checkout it is the
@@ -11,6 +12,7 @@ def base_dir():
     """
     if getattr(sys, "frozen", False):
         return os.path.dirname(os.path.abspath(sys.executable))
+    
     return os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 def find_database(given):
@@ -18,6 +20,7 @@ def find_database(given):
         return os.path.abspath(given)
 
     root = base_dir()
+
     for candidate in ("cypgx.db", os.path.join("data", "cypgx.db")):
         path = os.path.join(root, candidate)
         if os.path.exists(path):
@@ -35,25 +38,21 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     database = find_database(args.db)
+
     if not os.path.exists(database):
         print(f"Knowledge base not found: {database}", file=sys.stderr)
         print("Build it with: python -m pgx.query.cpic --genes CYP2C19 CYP2D6 CYP2B6 "
               "--out data/cypgx.db", file=sys.stderr)
         return 2
 
-    # pgx.api.main reads CYPGX_DB when the module is first imported, so this has
-    # to be set before the import below, not after.
     os.environ["CYPGX_DB"] = database
 
     import uvicorn
     from pgx.api.main import app
 
-    # The client watches for this line to know the port is live; it also tells
-    # anyone running the engine by hand where to point a browser.
     print(f"cypgx-engine serving {database} on http://{args.host}:{args.port}", flush=True)
 
-    # Loopback only. This is an educational tool holding guideline data, and
-    # nothing about it should be reachable from another machine.
+    # Loopback only
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
     return 0
 

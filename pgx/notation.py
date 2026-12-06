@@ -53,7 +53,8 @@ def expand_semicolons(text):
     ]
 
 def normalize_getrm(raw):
-    """Translate one GeT-RM consensus call into CPIC diplotype candidates.
+    """
+    Translate one GeT-RM consensus call into CPIC diplotype candidates.
 
     Returns a dict with:
       candidates  diplotype strings to try against CPIC, best first
@@ -106,7 +107,7 @@ def normalize_getrm(raw):
         value = candidate
 
         # A suballele qualifies the allele before it, so strip it before
-        # looking for parentheses that stand alone. CPIC keys on the parent.
+        # looking for parentheses that stand alone
         stripped = SUBALLELE.sub("", value).strip()
 
         if stripped != value:
@@ -114,7 +115,7 @@ def normalize_getrm(raw):
             value = stripped
 
         # A parenthesised allele standing alone is an uncertain call; the
-        # allele itself is still the call being made.
+        # allele itself is still the call being made
         unwrapped = WRAPPED_ALLELE.sub(r"\1", value)
 
         if unwrapped != value:
@@ -142,7 +143,7 @@ def normalize_getrm(raw):
     return {"raw": raw, "candidates": resolved, "note": note}
 
 # Unknown copy number means at least two copies, which CPIC splits between an
-# exact x2 and a bucketed x>=3. Offer both rather than choosing one.
+# exact x2 and a bucketed x>=3. Offer both rather than choosing one
 def expand_unknown_copies(diplotype):
     if not UNKNOWN_COPIES.search(diplotype):
         return [diplotype]
