@@ -52,6 +52,7 @@ hiddenimports = [
     "pgx.api.main",
     "pgx.core.engine",
     "pgx.models",
+    "pgx.plan",
 ]
 
 analysis = Analysis(
@@ -67,7 +68,17 @@ analysis = Analysis(
     hiddenimports=hiddenimports,
     hookspath=[],
     runtime_hooks=[],
-    excludes=["tkinter", "matplotlib", "numpy", "pandas", "requests"],
+    # scikit-learn is a development dependency and must not be frozen in.
+    # pgx.plan imports it inside nearest_by_sklearn and catches the ImportError,
+    # but PyInstaller's analysis walks function bodies too, so without these it
+    # would drag sklearn, scipy and joblib — hundreds of megabytes — into an
+    # engine that only needs them to cross-check an algorithm it also
+    # implements by hand. Frozen, the import fails and neighbours() falls
+    # through to nearest_by_hand, which tools/compare_knn.py proves agrees.
+    excludes=[
+        "tkinter", "matplotlib", "numpy", "pandas", "requests",
+        "sklearn", "scipy", "joblib", "threadpoolctl",
+    ],
     noarchive=False,
 )
 

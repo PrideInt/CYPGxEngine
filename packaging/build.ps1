@@ -8,14 +8,18 @@
     packaging\build.sh does the same thing and also covers Linux and macOS.
     This one exists so Windows needs no bash.
 
-    Produces, under dist\ :
+    Produces one release directory named for the platform it was built on,
+    so builds from different machines sit side by side under dist\ rather
+    than overwriting each other:
 
-      CYPGxEngine-portable\   a runnable jar plus the engine. Needs Java 17+ on
-                            the target machine; runs on Windows, Linux and
-                            Apple Silicon.
+      dist\CYPGxEngine-beta-<version>-windows-<arch>\
 
-      CYPGxEngine\           a Windows application folder. Needs nothing
-                            installed: double-click "CYPGxEngine.exe".
+        CYPGxEngine-portable\  a runnable jar plus the engine. Needs Java 17+
+                              on the target machine; runs on Windows, Linux
+                              and Apple Silicon.
+
+        CYPGxEngine\          a Windows application folder. Needs nothing
+                              installed: double-click "CYPGxEngine.exe".
 
     The interpreter used to freeze the engine is chosen automatically: the
     first one found that can import PyInstaller. Override it if you need a
@@ -31,9 +35,27 @@
 $ErrorActionPreference = "Stop"
 
 $AppName    = "CYPGxEngine"
+
+# Fed to jpackage, which requires a plain numeric version
 $AppVersion = "0.1.0"
+
+# The label on the release directory. Separate from $AppVersion because
+# jpackage will not accept "beta-1.4", and because the two answer different
+# questions: one identifies the application, the other identifies the drop.
+$BetaVersion = "1.4"
 $MainClass  = "pgx.client.Launcher"
 $MainJar    = "cypgx-client.jar"
+
+# windows-x64, windows-arm64. The architecture is the one this machine is,
+# because neither the frozen engine nor the jpackage image cross-builds.
+$Arch = switch ($env:PROCESSOR_ARCHITECTURE) {
+    "AMD64" { "x64" }
+    "ARM64" { "arm64" }
+    "x86"   { "x86" }
+    default { "$env:PROCESSOR_ARCHITECTURE".ToLower() }
+}
+$Release = "$AppName-beta-$BetaVersion-windows-$Arch"
+$ReleaseDir = "dist\$Release"
 
 function Step($text) { Write-Host "`n== $text" -ForegroundColor Cyan }
 function Info($text) { Write-Host "   $text" }
@@ -56,16 +78,46 @@ function Split-Command($text) {
     return @{ Exe = $parts[0]; Args = $rest }
 }
 
+$PythonCandidates = @("py -3.12", "py -3.11", "py -3.10", "py -3.13", "python3", "python")
+
+# Probing an interpreter is a question, not an attempt: a candidate that is
+# absent, broken or missing PyInstaller is the expected case and must not stop
+# the script. The whole body runs under ErrorActionPreference = Continue
+# because $ErrorActionPreference = "Stop" turns anything a native command
+# writes to stderr into a terminating error - py.exe with no registered
+# runtime says "No suitable Python runtime found" and would end the build
+# before the working interpreter further down the list is ever tried. The
+# redirection alone does not prevent that; it hides the text, not the error.
+function Test-Python($candidate) {
+    $split = Split-Command $candidate
+    if (-not (Get-Command $split.Exe -ErrorAction SilentlyContinue)) {
+        return @{ Split = $split; State = "absent" }
+    }
+
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $version = & $split.Exe @($split.Args) -c "import sys; print(sys.version.split()[0])" 2>&1
+        if ($LASTEXITCODE -ne 0) { return @{ Split = $split; State = "broken" } }
+
+        & $split.Exe @($split.Args) -c "import PyInstaller" *>$null
+        if ($LASTEXITCODE -ne 0) {
+            return @{ Split = $split; State = "no-pyinstaller"; Version = "$version".Trim() }
+        }
+        return @{ Split = $split; State = "ok"; Version = "$version".Trim() }
+    } finally {
+        $ErrorActionPreference = $previous
+    }
+}
+
 function Choose-Python {
     $candidates = @()
     if ($env:PYTHON) { $candidates += $env:PYTHON }
-    $candidates += @("py -3.12", "py -3.11", "py -3.10", "py -3.13", "python3", "python")
+    $candidates += $PythonCandidates
 
     foreach ($candidate in $candidates) {
-        $split = Split-Command $candidate
-        if (-not (Get-Command $split.Exe -ErrorAction SilentlyContinue)) { continue }
-        & $split.Exe @($split.Args) -c "import PyInstaller" 2>$null | Out-Null
-        if ($LASTEXITCODE -eq 0) { return $split }
+        $result = Test-Python $candidate
+        if ($result.State -eq "ok") { return $result.Split }
     }
     return $null
 }
@@ -73,14 +125,13 @@ function Choose-Python {
 $python = Choose-Python
 if (-not $python) {
     Write-Host "`nNo interpreter with PyInstaller. Tried:" -ForegroundColor Red
-    foreach ($candidate in @($env:PYTHON, "py -3.12", "py -3.11", "py -3.10", "py -3.13", "python3", "python")) {
+    foreach ($candidate in @($env:PYTHON) + $PythonCandidates) {
         if (-not $candidate) { continue }
-        $split = Split-Command $candidate
-        if (Get-Command $split.Exe -ErrorAction SilentlyContinue) {
-            $version = (& $split.Exe @($split.Args) -c "import sys; print(sys.version.split()[0])" 2>$null)
-            Write-Host ("   {0,-14} {1} - no PyInstaller" -f $candidate, $version)
-        } else {
-            Write-Host ("   {0,-14} not installed" -f $candidate)
+        $result = Test-Python $candidate
+        switch ($result.State) {
+            "absent"         { Write-Host ("   {0,-14} not installed" -f $candidate) }
+            "broken"         { Write-Host ("   {0,-14} present but will not run" -f $candidate) }
+            "no-pyinstaller" { Write-Host ("   {0,-14} {1} - no PyInstaller" -f $candidate, $result.Version) }
         }
     }
     Write-Host "`nInstall it into one of them:`n"
@@ -93,6 +144,7 @@ if (-not $python) {
 
 $pyVersion = & $python.Exe @($python.Args) -c "import sys; print(sys.version.split()[0])"
 $piVersion = & $python.Exe @($python.Args) -c "import PyInstaller; print(PyInstaller.__version__)"
+Info "release:     $Release"
 Info "python:      $($python.Exe) $($python.Args) ($pyVersion)"
 Info "pyinstaller: $piVersion"
 
@@ -121,7 +173,10 @@ Info ("engine: {0} MB" -f [math]::Round((Get-ChildItem $engine -Recurse | Measur
 # // JARS
 
 Step "Building the cross-platform jar"
-mvn -q -f client\pom.xml -Pdist,cross clean package
+# The profile list is quoted: unquoted, PowerShell reads the comma in
+# -Pdist,cross as the array operator and refuses to parse the script at all,
+# which it does before running a single line of it
+mvn -q -f client\pom.xml "-Pdist,cross" clean package
 if ($LASTEXITCODE -ne 0) { throw "Maven failed (cross-platform jar)." }
 Copy-Item "client\target\$MainJar" "build\cypgx-client-all.jar"
 
@@ -138,8 +193,8 @@ Copy-Item $engine "build\jpackage-input\engine" -Recurse
 
 # // PORTABLE
 
-Step "Assembling dist\CYPGxEngine-portable"
-$portable = "dist\CYPGxEngine-portable"
+Step "Assembling $ReleaseDir\CYPGxEngine-portable"
+$portable = "$ReleaseDir\CYPGxEngine-portable"
 New-Item -ItemType Directory -Force -Path $portable | Out-Null
 Copy-Item "build\cypgx-client-all.jar" "$portable\$MainJar"
 Copy-Item $engine "$portable\engine" -Recurse
@@ -187,7 +242,7 @@ $jpackageArgs = @(
     "--input", "build\jpackage-input",
     "--main-jar", $MainJar,
     "--main-class", $MainClass,
-    "--dest", "dist",
+    "--dest", $ReleaseDir,
     "--vendor", "BMI 530, Stony Brook University",
     "--description", "CPIC guideline lookup - educational use only"
 )
@@ -196,7 +251,7 @@ if (Test-Path "packaging\app.ico") { $jpackageArgs += @("--icon", "packaging\app
 & jpackage @jpackageArgs
 if ($LASTEXITCODE -ne 0) { throw "jpackage failed." }
 
-$appDir = "dist\$AppName"
+$appDir = "$ReleaseDir\$AppName"
 if (-not (Test-Path $appDir)) { throw "jpackage reported success but $appDir is not there." }
 
 @'
@@ -232,4 +287,4 @@ foreach ($path in @($portable, $appDir)) {
     $mb = [math]::Round((Get-ChildItem $path -Recurse | Measure-Object Length -Sum).Sum / 1MB, 1)
     Write-Host ("   {0,-34} {1} MB" -f $path, $mb)
 }
-Write-Host "`n   Zip either folder to hand it over.`n"
+Write-Host "`n   Zip $ReleaseDir to hand the whole drop over, or either folder inside it.`n"

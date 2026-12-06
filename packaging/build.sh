@@ -7,14 +7,18 @@
 # Run it from the project root. Works under Git Bash on Windows, and on Linux
 # and macOS.
 #
-# Produces, under dist/ :
+# Produces one release directory named for the platform it was built on, so
+# builds from different machines sit side by side under dist/ rather than
+# overwriting each other:
 #
-#   CYPGxEngine-portable/   a runnable jar plus the engine. Needs Java 17+ on
-#                         the target machine; runs on Windows, Linux and
-#                         Apple Silicon.
+#   dist/CYPGxEngine-beta-<version>-<platform>-<arch>/
 #
-#   CYPGxEngine/           a native application folder for THIS platform.
-#   CYPGxEngine.app/       Needs nothing installed.
+#     CYPGxEngine-portable/  a runnable jar plus the engine. Needs Java 17+ on
+#                            the target machine; runs on Windows, Linux and
+#                            Apple Silicon.
+#
+#     CYPGxEngine/           a native application folder for THIS platform.
+#     CYPGxEngine.app/       Needs nothing installed.
 #
 # Both carry their own engine and knowledge base, and both start the engine
 # themselves. Neither needs Python.
@@ -33,7 +37,14 @@
 set -euo pipefail
 
 APP_NAME="CYPGxEngine"
+
+# Fed to jpackage, which requires a plain numeric version
 APP_VERSION="0.1.0"
+
+# The label on the release directory. Separate from APP_VERSION because
+# jpackage will not accept "beta-1.4", and because the two answer different
+# questions: one identifies the application, the other identifies the drop.
+BETA_VERSION="1.4"
 MAIN_CLASS="pgx.client.Launcher"
 MAIN_JAR="cypgx-client.jar"
 
@@ -54,6 +65,24 @@ case "$(uname -s)" in
     *) die "Unrecognised platform: $(uname -s)" ;;
 esac
 
+# linux-x64, macos-arm64, windows-x64. Both the frozen engine and the
+# jpackage image are built for this machine and do not cross-build, so the
+# directory says which machine made them.
+case "$PLATFORM" in
+    mac) OS_LABEL=macos ;;
+    *)   OS_LABEL="$PLATFORM" ;;
+esac
+
+case "$(uname -m)" in
+    x86_64|amd64)  ARCH=x64 ;;
+    arm64|aarch64) ARCH=arm64 ;;
+    i386|i686)     ARCH=x86 ;;
+    *)             ARCH="$(uname -m)" ;;
+esac
+
+RELEASE="$APP_NAME-beta-$BETA_VERSION-$OS_LABEL-$ARCH"
+RELEASE_DIR="dist/$RELEASE"
+
 # Git Bash hands POSIX paths to native Windows tools, which jpackage does not
 # always understand. Convert them where it matters.
 native_path() {
@@ -70,6 +99,7 @@ esac
 
 step "Checking the toolchain"
 info "platform: $PLATFORM"
+info "release:  $RELEASE"
 
 need() {
     command -v "$1" >/dev/null 2>&1 || die "$1 is not on PATH. $2"
@@ -157,8 +187,8 @@ cp -R "$ENGINE" build/jpackage-input/engine
 
 # PORTABLE
 
-step "Assembling dist/CYPGxEngine-portable"
-PORTABLE="dist/CYPGxEngine-portable"
+step "Assembling $RELEASE_DIR/CYPGxEngine-portable"
+PORTABLE="$RELEASE_DIR/CYPGxEngine-portable"
 mkdir -p "$PORTABLE"
 cp build/cypgx-client-all.jar "$PORTABLE/$MAIN_JAR"
 cp -R "$ENGINE" "$PORTABLE/engine"
@@ -206,7 +236,7 @@ JPACKAGE_ARGS=(
     --input "$(native_path build/jpackage-input)"
     --main-jar "$MAIN_JAR"
     --main-class "$MAIN_CLASS"
-    --dest "$(native_path dist)"
+    --dest "$(native_path "$RELEASE_DIR")"
     --vendor "BMI 530, Stony Brook University"
     --description "CPIC guideline lookup — educational use only"
 )
@@ -214,7 +244,7 @@ JPACKAGE_ARGS=(
 
 jpackage "${JPACKAGE_ARGS[@]}" || die "jpackage failed."
 
-if [[ "$PLATFORM" == mac ]]; then APP_DIR="dist/$APP_NAME.app"; else APP_DIR="dist/$APP_NAME"; fi
+if [[ "$PLATFORM" == mac ]]; then APP_DIR="$RELEASE_DIR/$APP_NAME.app"; else APP_DIR="$RELEASE_DIR/$APP_NAME"; fi
 [[ -d "$APP_DIR" ]] || die "jpackage reported success but $APP_DIR is not there."
 
 cat > "$APP_DIR/README.txt" <<EOF
