@@ -22,14 +22,14 @@ What it deliberately does **not** do is fold genes together into a composite
 drug score the way a commercial combinatorial test does. Where several genes
 bear on one drug, the combination is CPIC's own multi-gene lookup key, not an
 arithmetic of ours. The engine reports the cited recommendation, names the
-genes that decided it, links the guideline, and stops — including when the
+genes that decided it, links the guideline, and stops... including when the
 guideline's answer is "no recommendation", which is reported as a result
 rather than hidden as a blank.
 
 There is one derived layer, and it is opt-in: supply a medication list and the
 engine will review it (see [Medication review](#medication-review)). That
 layer scores and orders drugs, which is exactly the thing this project is
-sceptical of — so every term, weight and abstention in it is printed on the
+sceptical of. So every term, weight and abstention in it is printed on the
 card that carries the number, and the guideline text is quoted above it.
 
 > [!IMPORTANT]
@@ -41,8 +41,6 @@ card that carries the number, and the guideline text is quoted above it.
 > Medicine, and not affiliated with either beyond being written for that
 > course. The mark in the application header and the banner above identify
 > the course, not an endorsement.
-
----
 
 ## License
 
@@ -56,15 +54,31 @@ SIL OFL 1.1. Full detail in [NOTICE.md](NOTICE.md).
 
 ## Overview
 
-### UI - Medication Review, Phenotypes
+### Choosing a genotype, and the report it produces
 
-<img width="2559" height="1388" src="https://github.com/user-attachments/assets/e03bd26d-c0c7-4a55-a54f-a02a6b7974d2" />
+<img src="docs/run.gif" width="100%" alt="Selecting CYP2C19 *2/*2 and CYP2D6 *1/*4, then running a report" />
 
-<img width="2559" height="1388" src="https://github.com/user-attachments/assets/1be8138f-b471-4d64-8362-8e1bc78ce0b3" />
+Each gene is a tab with a filter, because CYP2D6 alone has 16,836 diplotypes and
+a list that long is not navigable. Picking two and running the report returns
+every drug those phenotypes reach, each with CPIC's strength of recommendation
+on the right.
 
-### UI - Individual Cards
+### What a drug row carries
 
-<img width="2169" height="1092" src="https://github.com/user-attachments/assets/04c574e1-daa4-46fd-b982-12a8f0e42572" />
+<img src="docs/run-2.gif" width="100%" alt="Expanding drug rows to show CPIC's recommendation, implications, comments, population and guideline link" />
+
+Opening a row gives CPIC's own recommendation, implications and comments,
+with the population it applies to, the source, and a link to the guideline. 
+CPIC splits some drugs by age or by indication, and the population on 
+each row is what tells them apart.
+
+### The medication review
+
+<img src="docs/run-3.gif" width="100%" alt="Scrolling to an abstention, then adding medications to build a review" />
+
+Naming medications builds a review above the report: CPIC's text first, 
+under its own heading, andbelow it a derived score with every term, 
+its value and its justification printed beside the total.
 
 ## Where to download
 
@@ -249,7 +263,7 @@ python tools/compare_knn.py --db data/cypgx.db
 ## Medication review
 
 Opt-in. Name the medications someone is taking and the engine reviews them
-against the report — in the client's medication box, as `--medication` on the
+against the report: in the client's medication box, as `--medication` on the
 CLI, or as `POST /plan`. With no medications it stays the plain report.
 
 It can only discuss drugs the report already covers; anything else comes back
@@ -279,22 +293,22 @@ an abstention is a result, not a low score.
 Cards scoring 3.0 or above, or abstaining, also list same-class candidates to
 raise in conversation.
 
-## Predictive analytics
+## Machine learning and predictive analytics
 
-## k-Nearest neighbours
+### k-Nearest Neighbours
 
 The machine learning in the engine is a k-nearest-neighbour (k-NN) lookup, and
-it ranks candidates rather than predicting anything.
+it produces candidates rather than predicting anything.
 
 When a reviewed drug scores 3.0 or above, or the guideline declines to advise,
 the card offers same-class candidates. The pool is a hand-maintained table of
 32 drugs across 9 therapeutic classes, minus anything already in the
-medication list. Ranking is Euclidean distance over six features: three flags
+medication list. ML ranking is Euclidean distance over six features: three flags
 for which of CYP2C19, CYP2D6 and CYP2B6 CPIC pairs the drug with, the CPIC
 evidence weight, the strongest ClinPGx toxicity weight, and the annotation
 count capped at five.
 
-It's retrieval, not inference. Nothing there is fitted; the features are published
+It's retrieval, not inference, so nothing there is fitted; the features are published
 metadata. Distance measures how alike two drugs are in how well they have been
 studied and which enzymes clear them, not how likely either is to work, so a
 candidate is a reason to raise something in conversation and nothing more.
@@ -312,9 +326,7 @@ panel would have reported, then re-resolved. The posterior is deliberately
 not exposed through the report contract: on these
 results it would improve one gene of three and degrade another.
 
-## The model
-
-### Inference
+## The inference model
 
 Write $A$ for the gene's alleles, $f_a$ for the frequency of allele $a$ in a
 given population, $S \subseteq A$ for the panel an assay carries, $m_S$ for the
@@ -395,6 +407,68 @@ A panel induces a partition of diplotype space; a narrower panel is a coarser
 partition; the Brier gain tracks how much phenotype uncertainty survives the
 observation. It is largest where the partition is coarsest and vanishes when
 the mask becomes injective.
+
+### Results
+
+271 settings, over three genes, twelve panel definitions and ten
+biogeographic priors, scored against GeT-RM. `tools/posterior_experiment.py`
+writes `results/posterior_scores.csv`. Gain is naive Brier minus posterior
+Brier; positive means the posterior beat the point call.
+
+Under the pooled prior, at the three illustrative panel tiers:
+
+| gene | panel | alleles | naive | posterior | gain |
+| --- | --- | ---: | ---: | ---: | ---: |
+| CYP2D6 | core | 4 | 0.4072 | 0.3375 | **+0.0697** |
+| CYP2D6 | common | 10 | 0.3258 | 0.2707 | **+0.0551** |
+| CYP2D6 | broad | 17 | 0.2715 | 0.2280 | **+0.0435** |
+| CYP2C19 | core | 2 | 0.4113 | 0.3792 | **+0.0320** |
+| CYP2C19 | common | 8 | 0.0968 | 0.0950 | +0.0018 |
+| CYP2C19 | broad | 11 | 0.0242 | 0.0241 | +0.0000 |
+| CYP2B6 | core | 1 | 0.2794 | 0.2803 | −0.0009 |
+| CYP2B6 | common | 2 | 0.1912 | 0.2195 | −0.0283 |
+| CYP2B6 | broad | 5 | 0.1765 | 0.1665 | +0.0100 |
+
+The gain decays with panel width, exactly as the partition argument predicts.
+Sweeping CYP2D6 from an empty panel upward gives +0.4656, +0.5053, +0.2011,
++0.1974, +0.0709 at 0, 1, 2, 4 and 8 alleles, falling to +0.0209 at 32.
+CYP2C19 runs +0.3370 at zero to +0.0000 at its broadest panel. The model earns
+its keep only where the observation left something unresolved, and stops
+claiming a benefit where it did not.
+
+Averaged over panels, the prior decides whether it helps at all:
+
+| gene | pooled prior | worst prior | settings improved |
+| --- | ---: | --- | ---: |
+| CYP2D6 | +0.169 | +0.112 (Oceanian) | 100 / 100 |
+| CYP2C19 | +0.071 | −0.123 (Oceanian) | 56 / 90 |
+| CYP2B6 | +0.046 | −0.151 (Sub-Saharan African) | 48 / 81 |
+
+All three genes improve under the pooled prior. Apply one population's
+frequencies to a sample drawn from another and the posterior becomes worse than
+the point call; on CYP2B6 under a Sub-Saharan African prior it improved one
+setting in nine. GeT-RM is enriched for variant alleles by construction, and
+reference frequencies are better characterised for some groups than others; the
+method inherits both.
+
+### Conclusion
+
+The method works, and it is deliberately not in the report.
+
+Three findings support that decision. The gain is largest where a panel is
+narrowest, but that is the regime where the right answer is a better assay,
+not a better posterior. It falls to nothing at realistic panel widths, which is
+correct behaviour and also leaves little to show. And its failure mode is
+ancestry-dependent: a posterior on screen would be more reliable for some
+patients than others, with nothing on the screen to say which, and a figure
+that is confidently wrong carries the same authority as one that is right.
+
+So the inference layer is reported here as a finding and kept out of
+`pgx.models`, the API and the client. It remains useful as an argument,
+turning "a reported diplotype is not an observation of a genome" from a caveat
+into a measured quantity, and as a check: the two limiting
+cases above are asserted as tests against the probability machinery,
+independent of any patient data.
 
 ## Validation
 
