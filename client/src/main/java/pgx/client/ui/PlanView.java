@@ -246,11 +246,11 @@ public class PlanView extends VBox {
         pane.setVgap(5);
 
         ColumnConstraints names = new ColumnConstraints();
-        names.setMinWidth(116);
-        names.setPrefWidth(116);
+        names.setMinWidth(134);
+        names.setPrefWidth(134);
 
         ColumnConstraints values = new ColumnConstraints();
-        values.setMinWidth(56);
+        values.setMinWidth(64);
 
         ColumnConstraints notes = new ColumnConstraints();
         notes.setHgrow(Priority.ALWAYS);

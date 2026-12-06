@@ -22,7 +22,10 @@ start "CYPGx engine" cmd /k python -m pgx.service --host 127.0.0.1 --port 8000 -
 echo Waiting for it to answer ...
 timeout /t 4 /nobreak >nul
 
+REM compile, not just javafx:run: the fonts and the stylesheet are resources,
+REM and javafx:run alone will not copy them into target/classes. Without it a
+REM change to cypgx.css silently does not appear.
 echo Launching the client from source ...
-call mvn -f client\pom.xml javafx:run
+call mvn -f client\pom.xml compile javafx:run
 
 endlocal

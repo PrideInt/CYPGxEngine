@@ -8,31 +8,32 @@
  *   muted        #9aa1ab      dim          #5b6673
  *   blue         #4f9bd9      yellow       #f2cf4b      pink  #ef5680
  *
- * Two faces, divided by job:
- *   Cascadia Mono  structure and data — diplotypes, scores, keys, chrome.
- *                  Character alignment carries meaning in all of these.
- *   Courier Prime  prose — CPIC's consultation text, implications, notes.
- *                  Warmer, with real text rhythm; mono prose at length is
- *                  punishing to read, and this is the least punishing kind.
+ * One face, four cuts. Cascadia Mono throughout: character alignment carries
+ * meaning in the diplotypes, scores and keys, and the guideline prose reads
+ * as the record it is rather than as commentary on it. Weight separates
+ * structure from content; italic is reserved for an absence — a value the
+ * source does not carry, or a recommendation it declines to make.
  */
 
 /* // BASE */
 
 .root {
     -fx-font-family: "Cascadia Mono";
-    -fx-font-size: 12px;
+    -fx-font-size: 14px;
     -fx-background-color: #22262b;
     -fx-focus-color: transparent;
     -fx-faint-focus-color: transparent;
 
     /* JavaFX defaults to LCD subpixel antialiasing, which is tuned for dark
        text on a light background. Inverted, it fringes the stems with colour
-       and reads as harsh. Greyscale is the right choice for a dark theme. */
-    -fx-font-smoothing-type: gray;
-}
+       and reads as harsh on this theme.
 
-.prose {
-    -fx-font-family: "Courier Prime";
+       This rule only reaches real Text nodes: -fx-font-smoothing-type is a
+       property of javafx.scene.text.Text and a Labeled control never consults
+       it, so almost every string in this interface ignores what follows. What
+       actually switches it is prism.lcdtext, set in PgxApp.main() because
+       Prism reads it before the first Stage exists. */
+    -fx-font-smoothing-type: gray;
 }
 
 /* // SHELL */
@@ -44,14 +45,13 @@
 }
 
 .app-title {
-    -fx-font-size: 14px;
+    -fx-font-size: 16px;
     -fx-font-weight: bold;
     -fx-text-fill: #f2f3f5;
 }
 
 .app-subtitle {
-    -fx-font-family: "Courier Prime";
-    -fx-font-size: 11px;
+    -fx-font-size: 14px;
     -fx-text-fill: #9aa1ab;
 }
 
@@ -62,12 +62,12 @@
 }
 
 .status {
-    -fx-font-size: 11px;
+    -fx-font-size: 13px;
     -fx-text-fill: #9aa1ab;
 }
 
 .status-error {
-    -fx-font-size: 11px;
+    -fx-font-size: 13px;
     -fx-text-fill: #ef5680;
 }
 
@@ -164,7 +164,7 @@
 }
 
 .section-label {
-    -fx-font-size: 10px;
+    -fx-font-size: 13px;
     -fx-font-weight: bold;
     -fx-text-fill: #f2cf4b;
 }
@@ -188,7 +188,7 @@
 }
 
 .gene-name {
-    -fx-font-size: 11px;
+    -fx-font-size: 13px;
     -fx-text-fill: #9aa1ab;
 }
 
@@ -198,7 +198,7 @@
 }
 
 .gene-value {
-    -fx-font-size: 11px;
+    -fx-font-size: 13px;
     -fx-text-fill: #4f9bd9;
 }
 
@@ -207,7 +207,7 @@
 }
 
 .match-count {
-    -fx-font-size: 10px;
+    -fx-font-size: 13px;
     -fx-text-fill: #9aa1ab;
 }
 
@@ -228,12 +228,12 @@
 
 .list-cell .diplotype {
     -fx-text-fill: #f2f3f5;
-    -fx-font-size: 12px;
+    -fx-font-size: 14px;
 }
 
 .list-cell .phenotype {
     -fx-text-fill: #9aa1ab;
-    -fx-font-size: 11px;
+    -fx-font-size: 13px;
 }
 
 .list-cell:filled:hover {
@@ -290,7 +290,7 @@
 }
 
 .report-heading {
-    -fx-font-size: 10px;
+    -fx-font-size: 13px;
     -fx-font-weight: bold;
     -fx-text-fill: #9aa1ab;
     -fx-padding: 8 0 0 0;
@@ -310,13 +310,13 @@
 }
 
 .card-title {
-    -fx-font-size: 16px;
+    -fx-font-size: 18px;
     -fx-font-weight: bold;
     -fx-text-fill: #f2f3f5;
 }
 
 .card-subtitle {
-    -fx-font-size: 13px;
+    -fx-font-size: 15px;
     -fx-text-fill: #4f9bd9;
 }
 
@@ -325,17 +325,18 @@
 }
 
 .field-name {
-    -fx-font-size: 11px;
+    -fx-font-size: 13px;
     -fx-text-fill: #8a929e;
 }
 
 .field-value {
-    -fx-font-size: 11px;
+    -fx-font-size: 13px;
     -fx-text-fill: #c3c8d0;
 }
 
+/* Italic is how this interface marks an absence, and Cascadia's is drawn
+   rather than synthesised, so it holds at this size. */
 .field-value.absent {
-    -fx-font-family: "Courier Prime";
     -fx-text-fill: #5b6673;
     -fx-font-style: italic;
 }
@@ -347,8 +348,7 @@
 }
 
 .consultation {
-    -fx-font-family: "Courier Prime";
-    -fx-font-size: 13px;
+    -fx-font-size: 15px;
     -fx-text-fill: #c3c8d0;
 }
 
@@ -372,23 +372,22 @@
 }
 
 .drug-twisty {
-    -fx-font-size: 10px;
+    -fx-font-size: 13px;
     -fx-text-fill: #5b6673;
 }
 
 .drug-name {
-    -fx-font-size: 15px;
+    -fx-font-size: 17px;
     -fx-text-fill: #f2f3f5;
 }
 
 .drug-summary {
-    -fx-font-family: "Courier Prime";
-    -fx-font-size: 12px;
+    -fx-font-size: 14px;
     -fx-text-fill: #9aa1ab;
 }
 
 .drug-meta {
-    -fx-font-size: 10px;
+    -fx-font-size: 13px;
     -fx-text-fill: #6f7885;
 }
 
@@ -400,21 +399,20 @@
 }
 
 .detail-label {
-    -fx-font-size: 10px;
+    -fx-font-size: 13px;
     -fx-font-weight: bold;
     -fx-text-fill: #5b6673;
 }
 
 .detail-body {
-    -fx-font-family: "Courier Prime";
-    -fx-font-size: 13px;
+    -fx-font-size: 15px;
     -fx-text-fill: #c3c8d0;
 }
 
 /* // BADGES */
 
 .badge {
-    -fx-font-size: 10px;
+    -fx-font-size: 13px;
     -fx-font-weight: bold;
     -fx-padding: 3 9 3 9;
     -fx-background-radius: 3;
@@ -435,14 +433,12 @@
 }
 
 .badge.score {
-    -fx-font-family: "Courier Prime";
     -fx-background-color: #39414b;
     -fx-text-fill: #f2f3f5;
 }
 
 /* An abstention is an answer, so it is marked — not greyed out of sight. */
 .badge.abstain {
-    -fx-font-family: "Courier Prime";
     -fx-font-weight: normal;
     -fx-font-style: italic;
     -fx-background-color: transparent;
@@ -454,8 +450,7 @@
 /* // NOTICES */
 
 .banner {
-    -fx-font-family: "Courier Prime";
-    -fx-font-size: 12px;
+    -fx-font-size: 14px;
     -fx-padding: 10 14 10 14;
     -fx-border-radius: 4;
     -fx-background-radius: 4;
@@ -467,7 +462,7 @@
 /* CPIC's text and this project's arithmetic sit on one card, so each gets a
    heading. The separation is the argument, not decoration. */
 .block-heading {
-    -fx-font-size: 10px;
+    -fx-font-size: 13px;
     -fx-font-weight: bold;
     -fx-text-fill: #8a929e;
     -fx-padding: 4 0 0 0;
@@ -482,48 +477,43 @@
 }
 
 .guidance-text {
-    -fx-font-size: 13px;
+    -fx-font-size: 15px;
     -fx-text-fill: #e4e7ea;
 }
 
 .guidance-why {
-    -fx-font-size: 11px;
+    -fx-font-size: 13px;
     -fx-text-fill: #9aa1ab;
 }
 
 .guidance-absent {
-    -fx-font-family: "Courier Prime";
-    -fx-font-size: 12px;
+    -fx-font-size: 14px;
     -fx-font-style: italic;
     -fx-text-fill: #9aa1ab;
 }
 
 .legend {
-    -fx-font-family: "Courier Prime";
-    -fx-font-size: 11px;
+    -fx-font-size: 13px;
     -fx-text-fill: #828b97;
 }
 
 .disclaimer {
-    -fx-font-family: "Courier Prime";
-    -fx-font-size: 12px;
+    -fx-font-size: 14px;
     -fx-text-fill: #ef5680;
 }
 
 .empty-title {
-    -fx-font-size: 13px;
+    -fx-font-size: 15px;
     -fx-text-fill: #c3c8d0;
 }
 
 .empty-body {
-    -fx-font-family: "Courier Prime";
-    -fx-font-size: 13px;
+    -fx-font-size: 15px;
     -fx-text-fill: #9aa1ab;
 }
 
 .empty-aside {
-    -fx-font-family: "Courier Prime";
-    -fx-font-size: 12px;
+    -fx-font-size: 14px;
     -fx-text-fill: #5b6673;
 }
 
@@ -537,8 +527,7 @@
 }
 
 .suggestion {
-    -fx-font-family: "Courier Prime";
-    -fx-font-size: 12px;
+    -fx-font-size: 14px;
     -fx-text-fill: #c3c8d0;
 }
 
@@ -553,7 +542,7 @@
 }
 
 .link {
-    -fx-font-size: 11px;
+    -fx-font-size: 13px;
     -fx-text-fill: #4f9bd9;
     -fx-border-color: transparent;
     -fx-padding: 0;
@@ -574,7 +563,6 @@
 }
 
 .attribution {
-    -fx-font-family: "Courier Prime";
-    -fx-font-size: 11px;
+    -fx-font-size: 13px;
     -fx-text-fill: #5b6673;
 }

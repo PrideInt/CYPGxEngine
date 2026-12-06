@@ -13,9 +13,13 @@ import java.util.List;
 /**
  * Loads the bundled typefaces and the stylesheet.
  *
- * The fonts are bundled rather than named and hoped for: Courier Prime is not
- * installed anywhere by default, and Cascadia Mono only sometimes is. Both are
- * SIL OFL 1.1 — see resources/fonts/NOTICE.txt.
+ * One family, four faces. The fonts are bundled rather than named and hoped
+ * for, because Cascadia Mono is only sometimes installed. SIL OFL 1.1 — see
+ * resources/fonts/NOTICE.txt.
+ *
+ * Courier Prime was here only because it was the one bundled face with a drawn
+ * italic, which dragged a screenplay typeface into 11px chrome it was never
+ * cut for. Cascadia ships an italic; it just had not been bundled.
  *
  * Nothing here throws. If a font is missing the UI falls back to the platform
  * monospace and stays usable, which is worth more than a clean failure.
@@ -27,12 +31,24 @@ public final class Theme {
     private static final String[] FONTS = {
             "/fonts/CascadiaMono-Regular.ttf",
             "/fonts/CascadiaMono-Bold.ttf",
-            "/fonts/CourierPrime-Regular.ttf",
-            "/fonts/CourierPrime-Bold.ttf",
-            "/fonts/CourierPrime-Italic.ttf"
+            "/fonts/CascadiaMono-Italic.ttf",
+            "/fonts/CascadiaMono-BoldItalic.ttf"
     };
 
-    private static final String LOGO = "/brand/logo.png";
+    /**
+     * The shield alone, then the full lock-up as a fallback.
+     *
+     * The header draws this around 34 pixels tall. The full mark is 1130x246
+     * and carries two lines of type, the smaller of which lands at about four
+     * pixels — below any size resampling can rescue, so it arrives as a smear
+     * whatever the filtering. The shield survives the reduction because it is
+     * a shape rather than lettering, and CYPGX_ENGINE beside it is already
+     * doing the work the wordmark was doing badly.
+     */
+    private static final String[] LOGOS = {
+            "/brand/logo-mark.png",
+            "/brand/logo.png"
+    };
 
     /** Window and taskbar icon. Several sizes: the OS picks the nearest and
      *  scales badly from a single large one. */
@@ -80,21 +96,32 @@ public final class Theme {
      * making that claim, which is usually what is actually wanted.
      */
     public static ImageView logo(double height) {
-        try (InputStream in = Theme.class.getResourceAsStream(LOGO)) {
+        for (String path : LOGOS) {
+            ImageView view = logoFrom(path, height);
+
+            if (view != null) {
+                return view;
+            }
+        }
+        return null;
+    }
+
+    private static ImageView logoFrom(String path, double height) {
+        try (InputStream in = Theme.class.getResourceAsStream(path)) {
             if (in == null) {
                 return null;
             }
-            // Decode to roughly the size it will be drawn at. The source is
-            // 1130x246 and the header shows it at 34px tall, and asking
-            // ImageView to take that reduction in one bilinear step samples far
-            // too few source pixels — which is what makes the mark look ragged.
-            // Decoding does an area average instead, and decoding at 3x leaves
-            // enough detail to stay sharp on a HiDPI display, where 34 logical
-            // pixels are 51 or 68 real ones.
+            // Decode to roughly the size it will be drawn at. The assets are
+            // several hundred pixels tall and the header shows one at 34, and
+            // asking ImageView to take that reduction in a single bilinear
+            // step samples far too few source pixels — which is what made the
+            // mark look ragged. Decoding area-averages instead, and decoding
+            // at 3x leaves enough detail to stay sharp on a HiDPI display,
+            // where 34 logical pixels are 51 or 68 real ones.
             Image image = new Image(in, 0, height * 3, true, true);
 
             if (image.isError()) {
-                System.err.println("brand/logo.png could not be decoded; ignoring it.");
+                System.err.println(path + " could not be decoded; ignoring it.");
                 return null;
             }
             ImageView view = new ImageView(image);

@@ -41,6 +41,19 @@ public class ReportView extends VBox {
         showEmptyState();
     }
 
+    /**
+     * Said on the first screen, where the institutional mark is in view.
+     *
+     * The mark identifies the course this was written for. It is not a claim
+     * that anyone has reviewed the thing, and a reader should not have to
+     * infer that from the absence of a claim.
+     */
+    private static final String DISCLOSURE =
+            "Coursework for BMI 530 at Stony Brook University. Not a product of, "
+                    + "reviewed by, or endorsed by Stony Brook University or Stony "
+                    + "Brook Medicine, and not affiliated with either beyond being "
+                    + "written for that course. Educational use only.";
+
     public void showEmptyState() {
         VBox box = card();
         box.getChildren().addAll(
@@ -52,9 +65,15 @@ public class ReportView extends VBox {
                 wrap(styled(new Label(
                         "What you get: CPIC's own recommendation for every drug your "
                                 + "genotype reaches, with the guideline text and a link to it.\n\n"
-                                + "What you do not get: a combined score, or drugs ranked "
-                                + "best to worst. The engine reports what the guidelines say "
-                                + "and stops there."), "empty-aside")));
+                                + "What you do not get: genes folded together into one "
+                                + "score for a drug. Where several genes bear on one drug "
+                                + "the combination is CPIC's, not ours. Name the "
+                                + "medications someone is taking and the engine will also "
+                                + "review them, which does score and order — every term, "
+                                + "weight and abstention printed beside the number."),
+                        "empty-aside")),
+                rule(),
+                wrap(styled(new Label(DISCLOSURE), "empty-aside")));
         getChildren().setAll(box);
     }
 
@@ -303,8 +322,8 @@ public class ReportView extends VBox {
         grid.setVgap(5);
 
         ColumnConstraints names = new ColumnConstraints();
-        names.setMinWidth(104);
-        names.setPrefWidth(104);
+        names.setMinWidth(120);
+        names.setPrefWidth(120);
 
         ColumnConstraints values = new ColumnConstraints();
         values.setHgrow(Priority.ALWAYS);

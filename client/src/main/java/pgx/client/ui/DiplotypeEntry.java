@@ -59,8 +59,8 @@ public class DiplotypeEntry extends VBox {
         this.onError = onError;
 
         getStyleClass().add("rail");
-        setPrefWidth(340);
-        setMinWidth(300);
+        setPrefWidth(380);
+        setMinWidth(340);
 
         search.setPromptText("filter, e.g. *4/");
         search.textProperty().addListener((observable, before, after) -> runSearch());
@@ -226,7 +226,7 @@ public class DiplotypeEntry extends VBox {
 
         OptionCell() {
             diplotype.getStyleClass().add("diplotype");
-            diplotype.setMinWidth(76);
+            diplotype.setMinWidth(88);
             phenotype.getStyleClass().add("phenotype");
             box.setAlignment(Pos.CENTER_LEFT);
         }

@@ -60,6 +60,7 @@ public class PgxApp extends Application {
     private ReportView reportView;
     private PlanView planView;
     private MedicationField medications;
+    private ScrollPane scroller;
     private Button runButton;
     private Label status;
 
@@ -76,7 +77,7 @@ public class PgxApp extends Application {
         root.setCenter(reportPane());
         buildEntry();
 
-        Scene scene = new Scene(root, 1240, 820);
+        Scene scene = new Scene(root, 1420, 940);
         Theme.apply(scene);
 
         stage.setTitle("CYPGx Engine — educational use only");
@@ -180,7 +181,7 @@ public class PgxApp extends Application {
         source.setOnAction(event -> switchEngine(source.getValue()));
 
         medications = new MedicationField();
-        medications.setPrefWidth(300);
+        medications.setPrefWidth(340);
 
         runButton = new Button("Run report");
         runButton.getStyleClass().add("primary");
@@ -198,14 +199,32 @@ public class PgxApp extends Application {
         planView = new PlanView(this::openLink);
 
         VBox stack = new VBox(18, planView, reportView);
-        ScrollPane scroller = new ScrollPane(stack);
+        scroller = new ScrollPane(stack);
         scroller.setFitToWidth(true);
 
         return scroller;
     }
 
+    /**
+     * Put a new result at its own beginning.
+     *
+     * A second run otherwise lands wherever the last one was left, which for
+     * a long report is somewhere in the middle of the previous patient's
+     * drugs — the new content is there, but the reader is looking at the
+     * wrong part of it and has no cue that anything changed. Deferred by one
+     * pulse because the pane has not laid the new content out yet when the
+     * task's handler runs, and setting vvalue before that does nothing.
+     */
+    private void scrollToTop() {
+        if (scroller != null) {
+            Platform.runLater(() -> scroller.setVvalue(0));
+        }
+    }
+
     private Region statusBar() {
-        Label attribution = new Label("BMI 530 · Stony Brook University");
+        // "BMI 530 · Stony Brook University" read as a maker's mark. It is
+        // coursework, and the status bar should not imply otherwise.
+        Label attribution = new Label("BMI 530 coursework · not a Stony Brook product");
         attribution.getStyleClass().add("attribution");
 
         HBox bar = new HBox(status, grow(), attribution);
@@ -298,6 +317,7 @@ public class PgxApp extends Application {
                 PgxReport report = task.getValue();
                 planView.clear();
                 reportView.show(report);
+                scrollToTop();
                 setStatus(describe(report));
             });
             task.setOnFailed(event -> failed(task, "The report could not be produced."));
@@ -315,6 +335,7 @@ public class PgxApp extends Application {
             PgxPlan envelope = task.getValue();
             reportView.show(envelope.report());
             planView.show(envelope);
+            scrollToTop();
             setStatus(describe(envelope.report()) + " · plan over " + taking.size() + " medication(s)");
         });
         task.setOnFailed(event -> failed(task, "The plan could not be produced."));
@@ -327,6 +348,7 @@ public class PgxApp extends Application {
 
         planView.clear();
         reportView.showMessage(headline + "\n\n" + message);
+        scrollToTop();
         setError(message);
     }
 
@@ -392,6 +414,23 @@ public class PgxApp extends Application {
     }
 
     public static void main(String[] args) {
+        /*
+         * Greyscale text, set here because Prism reads this when the render
+         * pipeline starts — before start() runs — so neither the stylesheet
+         * nor anything later can change it. A stylesheet cannot do it at all:
+         * -fx-font-smoothing-type belongs to javafx.scene.text.Text, and a
+         * Labeled never consults it, which is nearly every string on screen.
+         *
+         * LCD subpixel antialiasing is tuned for dark text on a light
+         * background. Inverted, it fringes the stems with colour and reads as
+         * harsh. Setting it here rather than in a launcher covers javafx:run,
+         * the portable jar and the packaged application alike.
+         *
+         * An explicit -Dprism.lcdtext on the command line still wins.
+         */
+        if (System.getProperty("prism.lcdtext") == null) {
+            System.setProperty("prism.lcdtext", "false");
+        }
         launch(args);
     }
 }

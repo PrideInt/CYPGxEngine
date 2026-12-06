@@ -161,6 +161,11 @@ anywhere. Close the window and the engine stops with it.
 Educational use only. Not clinical decision support. Not validated for
 patient care.
 
+Coursework for BMI 530 at Stony Brook University. Not a product of,
+reviewed by, or endorsed by Stony Brook University or Stony Brook
+Medicine, and not affiliated with either beyond being written for that
+course.
+
 Windows, Linux and Apple Silicon. On an Intel Mac the window will fail to
 open: rebuild with the `mac` JavaFX classifier in place of `mac-aarch64`,
 see client\pom.xml.
@@ -206,6 +211,11 @@ stops it when you close the window.
 
 Educational use only. Not clinical decision support. Not validated for
 patient care.
+
+Coursework for BMI 530 at Stony Brook University. Not a product of,
+reviewed by, or endorsed by Stony Brook University or Stony Brook
+Medicine, and not affiliated with either beyond being written for that
+course.
 
 Built for Windows. It will not run on another operating system; build it
 there with packaging/build.sh instead.
