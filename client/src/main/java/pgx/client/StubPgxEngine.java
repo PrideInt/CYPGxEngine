@@ -135,12 +135,98 @@ public class StubPgxEngine implements PgxEngine {
         ]
         """;
 
+    // Only the plan body: the report half is the stub's own REPORT, so the two
+    // never drift apart. Carries the awkward cases on purpose -- a converted
+    // phenotype, an abstention, and a drug with no alternative to offer
+    private static final String PLAN = """
+        {
+          "phenoconversion": {
+            "CYP2C19": {
+              "observed": "Poor Metabolizer", "effective": "Poor Metabolizer",
+              "converted": false, "caused_by": [], "strength": null
+            },
+            "CYP2D6": {
+              "observed": "Intermediate Metabolizer", "effective": "Poor Metabolizer",
+              "converted": true, "caused_by": ["paroxetine"], "strength": "strong"
+            }
+          },
+          "current": [
+            {
+              "drug": "amitriptyline", "classification": "Strong",
+              "population": "general",
+              "guideline_url": "https://www.clinpgx.org/guideline/STUB",
+              "recommendation": "Consider a 25% reduction of recommended starting dose. \
+Utilizing therapeutic drug monitoring to guide dose adjustments is strongly recommended.",
+              "implications": "CYP2D6: Reduced metabolism of TCAs to less active compounds \
+compared to normal metabolizers; Higher plasma concentrations of active drug will increase \
+the probability of side effects.",
+              "assessment": {
+                "total": 8.5,
+                "terms": [
+                  {"name": "classification", "value": 3.0, "note": "CPIC Strong"},
+                  {"name": "evidence", "value": 1.0, "note": "CPIC level A"},
+                  {"name": "toxicity", "value": 2.0,
+                   "note": "1 ClinPGx toxicity annotation(s), best level 1A"},
+                  {"name": "phenoconversion", "value": 2.5,
+                   "note": "CYP2D6 inhibited by paroxetine"}
+                ],
+                "unknown": false,
+                "source": "https://www.clinpgx.org/clinicalAnnotation/STUB"
+              },
+              "alternatives": ["nortriptyline", "desipramine"]
+            },
+            {
+              "drug": "ondansetron", "classification": "No Recommendation",
+              "population": "general", "guideline_url": null,
+              "recommendation": null,
+              "implications": "CYP2D6: Lower ondansetron concentrations compared to \
+normal metabolizers; no clinical consequence established.",
+              "assessment": {
+                "total": 1.0,
+                "terms": [
+                  {"name": "classification", "value": 0.0,
+                   "note": "No Recommendation \u2014 guideline declines to advise"},
+                  {"name": "evidence", "value": 1.0, "note": "CPIC level A"},
+                  {"name": "toxicity", "value": 0.0,
+                   "note": "0 ClinPGx toxicity annotation(s), best level none"},
+                  {"name": "phenoconversion", "value": 0.0,
+                   "note": "no interacting drug in the list"}
+                ],
+                "unknown": true,
+                "source": null
+              },
+              "alternatives": []
+            }
+          ],
+          "not_covered": ["ibuprofen"],
+          "weights": {
+            "classification": 3.0, "evidence": 1.0,
+            "toxicity": 2.0, "phenoconversion": 2.5
+          },
+          "disclaimer": "Derived from CPIC and ClinPGx by a weighted model defined in pgx/plan.py. A higher total means more reason for caution, not a better drug. Not a guideline recommendation. Educational use only."
+        }
+        """;
+
     private final ObjectMapper mapper = new ObjectMapper();
 
     @Override
     public PgxReport report(Map<String, String> diplotypes, List<String> drugs) throws PgxException {
         try {
             return mapper.readValue(REPORT, PgxReport.class);
+        } catch (Exception e) {
+            throw new PgxException("The stub payload failed to parse.", e);
+        }
+    }
+
+    @Override
+    public PgxPlan plan(Map<String, String> diplotypes, List<String> medications) throws PgxException {
+        try {
+            return new PgxPlan(
+                    PgxPlan.SUPPORTED_SCHEMA,
+                    report(diplotypes, null),
+                    mapper.readValue(PLAN, PgxPlan.Plan.class));
+        } catch (PgxException e) {
+            throw e;
         } catch (Exception e) {
             throw new PgxException("The stub payload failed to parse.", e);
         }

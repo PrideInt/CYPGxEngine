@@ -73,6 +73,13 @@ parser.add_argument(
     metavar="GENE=DIPLOTYPE"
 )
 parser.add_argument("--drug", action="append", default=[])
+parser.add_argument(
+    "--medication",
+    action="append",
+    default=[],
+    metavar="DRUG",
+    help="A drug the patient already takes; adds a medication review to the output"
+)
 parser.add_argument("--batch", metavar="CSV")
 parser.add_argument(
     "--out",
@@ -99,5 +106,16 @@ if __name__ == "__main__":
             drugs,
             specific_only=not arguments.all_matches
         )
+
+        # Composed here, not inside the engine: the report is what CPIC says,
+        # the plan is derived from it
+        if arguments.medication:
+            from pgx.plan import build_plan
+
+            report = {
+                "report": report,
+                "plan": build_plan(connection, report, arguments.medication)
+            }
+
         json.dump(report, sys.stdout, indent=2 if arguments.pretty else None)
         sys.stdout.write("\n")

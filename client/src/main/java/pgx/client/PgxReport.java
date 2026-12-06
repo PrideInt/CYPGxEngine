@@ -28,11 +28,8 @@ public record PgxReport(
     String disclaimer,
     String sample) {
 
-    /** The schema this client was written against. */
     public static final String SUPPORTED_SCHEMA = "1.1";
 
-    /** Guards against a silently mismatched engine. Show a banner rather than
-     *  rendering a report you may be misreading. */
     public boolean schemaSupported() {
         return SUPPORTED_SCHEMA.equals(schemaVersion);
     }

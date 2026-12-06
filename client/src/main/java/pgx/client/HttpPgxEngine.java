@@ -79,6 +79,32 @@ public class HttpPgxEngine implements PgxEngine {
     }
 
     @Override
+    public PgxPlan plan(Map<String, String> diplotypes, List<String> medications) throws PgxException {
+        String body;
+        try {
+            body = mapper.writeValueAsString(new PgxPlan.Request(diplotypes, medications));
+        } catch (Exception e) {
+            throw new PgxException("Could not encode the request.", e);
+        }
+
+        HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + "/plan"))
+                .timeout(TIMEOUT)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build();
+
+        PgxPlan parsed = parse(send(request, "/plan"), PgxPlan.class, "/plan");
+
+        if (!parsed.schemaSupported()) {
+            throw new PgxException(
+                    "The engine speaks plan schema " + parsed.planSchema()
+                            + " but this client expects " + PgxPlan.SUPPORTED_SCHEMA
+                            + ". Rebuild one side or the other.");
+        }
+        return parsed;
+    }
+
+    @Override
     public List<String> availableGenes() throws PgxException {
         JsonNode root = tree(get("/genes"), "/genes");
         List<String> genes = new ArrayList<>();

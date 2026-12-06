@@ -84,7 +84,14 @@ public final class Theme {
             if (in == null) {
                 return null;
             }
-            Image image = new Image(in);
+            // Decode to roughly the size it will be drawn at. The source is
+            // 1130x246 and the header shows it at 34px tall, and asking
+            // ImageView to take that reduction in one bilinear step samples far
+            // too few source pixels — which is what makes the mark look ragged.
+            // Decoding does an area average instead, and decoding at 3x leaves
+            // enough detail to stay sharp on a HiDPI display, where 34 logical
+            // pixels are 51 or 68 real ones.
+            Image image = new Image(in, 0, height * 3, true, true);
 
             if (image.isError()) {
                 System.err.println("brand/logo.png could not be decoded; ignoring it.");

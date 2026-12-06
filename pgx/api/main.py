@@ -6,11 +6,13 @@ from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
 from ..core.engine import generate_report, list_drugs, search_diplotypes
+from ..plan import build_plan
 
 DATABASE_PATH = os.environ.get("CYPGX_DB", "cypgx.db")
 
-state = {}
+PLAN_SCHEMA = "1.1"
 
+state = {}
 
 # Hold one read-only connection for the lifetime of the service
 @asynccontextmanager
@@ -31,7 +33,6 @@ async def lifespan(app):
     yield
     connection.close()
 
-
 app = FastAPI(
     title="CYPGx Engine",
     version="0.1.0",
@@ -39,13 +40,17 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-
 # Request body
 class ReportRequest(BaseModel):
     diplotypes: dict
     drugs: list | None = None
     specific_only: bool = True
 
+class PlanRequest(BaseModel):
+    diplotypes: dict
+    medications: list
+    drugs: list | None = None
+    specific_only: bool = True
 
 # Service endpoints
 @app.get("/health")
@@ -64,7 +69,6 @@ def health():
         "sources": stored
     }
 
-
 @app.get("/genes")
 def genes():
     connection = state["connection"]
@@ -78,13 +82,12 @@ def genes():
         ]
     }
 
-
 @app.get("/genes/{gene}/diplotypes")
 def diplotypes(
     gene,
     q: str | None = Query(None, description="Substring that narrows the list, e.g. *4/"),
-    limit: int = Query(50, ge=1, le=200)
-):
+    limit: int = Query(50, ge=1, le=200)):
+
     connection = state["connection"]
 
     known = connection.execute(
@@ -96,17 +99,15 @@ def diplotypes(
 
     return search_diplotypes(connection, gene, q, limit)
 
-
 @app.get("/drugs")
 def drugs(
     include_all: bool = Query(
         False,
         alias="all",
         description="Include drugs whose genes this build did not load"
-    )
-):
-    return {"drugs": list_drugs(state["connection"], answerable_only=not include_all)}
+    )):
 
+    return {"drugs": list_drugs(state["connection"], answerable_only=not include_all)}
 
 @app.post("/report")
 def report(request: ReportRequest):
@@ -118,3 +119,25 @@ def report(request: ReportRequest):
         request.drugs,
         request.specific_only
     )
+
+# The plan is composed here rather than in the engine: pgx.core.engine imports
+# pgx.models and nothing else, and that claim is load-bearing for what this
+# project argues about itself
+@app.post("/plan")
+def plan(request: PlanRequest):
+    if not request.diplotypes:
+        raise HTTPException(400, "At least one diplotype is required.")
+
+    connection = state["connection"]
+    report = generate_report(
+        connection,
+        request.diplotypes,
+        request.drugs,
+        request.specific_only
+    )
+
+    return {
+        "plan_schema": PLAN_SCHEMA,
+        "report": report,
+        "plan": build_plan(connection, report, request.medications)
+    }

@@ -24,6 +24,11 @@
     -fx-background-color: #22262b;
     -fx-focus-color: transparent;
     -fx-faint-focus-color: transparent;
+
+    /* JavaFX defaults to LCD subpixel antialiasing, which is tuned for dark
+       text on a light background. Inverted, it fringes the stems with colour
+       and reads as harsh. Greyscale is the right choice for a dark theme. */
+    -fx-font-smoothing-type: gray;
 }
 
 .prose {
@@ -321,7 +326,7 @@
 
 .field-name {
     -fx-font-size: 11px;
-    -fx-text-fill: #5b6673;
+    -fx-text-fill: #8a929e;
 }
 
 .field-value {
@@ -413,12 +418,27 @@
     -fx-font-weight: bold;
     -fx-padding: 3 9 3 9;
     -fx-background-radius: 3;
+    -fx-background-color: #c3c8d0;
     -fx-text-fill: #16191d;
 }
 
 .badge.strong   { -fx-background-color: #4f9bd9; }
 .badge.moderate { -fx-background-color: #f2cf4b; }
 .badge.optional { -fx-background-color: #c3c8d0; }
+
+/* The plan's own badges. Deliberately not .strong/.moderate/.optional: those
+   three carry CPIC's strength of recommendation, and a derived score must not
+   borrow the colour of a guideline that did not make it. */
+.badge.derived {
+    -fx-background-color: #39414b;
+    -fx-text-fill: #c3c8d0;
+}
+
+.badge.score {
+    -fx-font-family: "Courier Prime";
+    -fx-background-color: #39414b;
+    -fx-text-fill: #f2f3f5;
+}
 
 /* An abstention is an answer, so it is marked — not greyed out of sight. */
 .badge.abstain {
@@ -443,6 +463,40 @@
 
 .banner.warn  { -fx-text-fill: #f2cf4b; -fx-border-color: #f2cf4b; }
 .banner.error { -fx-text-fill: #ef5680; -fx-border-color: #ef5680; }
+
+/* CPIC's text and this project's arithmetic sit on one card, so each gets a
+   heading. The separation is the argument, not decoration. */
+.block-heading {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #8a929e;
+    -fx-padding: 4 0 0 0;
+}
+
+.guidance {
+    -fx-background-color: #22262c;
+    -fx-background-radius: 4;
+    -fx-border-color: transparent transparent transparent #4f9bd9;
+    -fx-border-width: 0 0 0 2;
+    -fx-padding: 10 14 12 14;
+}
+
+.guidance-text {
+    -fx-font-size: 13px;
+    -fx-text-fill: #e4e7ea;
+}
+
+.guidance-why {
+    -fx-font-size: 11px;
+    -fx-text-fill: #9aa1ab;
+}
+
+.guidance-absent {
+    -fx-font-family: "Courier Prime";
+    -fx-font-size: 12px;
+    -fx-font-style: italic;
+    -fx-text-fill: #9aa1ab;
+}
 
 .legend {
     -fx-font-family: "Courier Prime";
@@ -471,6 +525,31 @@
     -fx-font-family: "Courier Prime";
     -fx-font-size: 12px;
     -fx-text-fill: #5b6673;
+}
+
+/* The completion popup over the medication box. */
+.context-menu {
+    -fx-background-color: #272b31;
+    -fx-border-color: #343941;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+    -fx-padding: 4 0 4 0;
+}
+
+.suggestion {
+    -fx-font-family: "Courier Prime";
+    -fx-font-size: 12px;
+    -fx-text-fill: #c3c8d0;
+}
+
+.menu-item:focused .suggestion,
+.menu-item:hover .suggestion {
+    -fx-text-fill: #f2f3f5;
+}
+
+.menu-item:focused,
+.menu-item:hover {
+    -fx-background-color: #343941;
 }
 
 .link {

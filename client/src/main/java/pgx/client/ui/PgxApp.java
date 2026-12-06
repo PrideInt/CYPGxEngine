@@ -20,10 +20,13 @@ import javafx.stage.Stage;
 import pgx.client.EngineProcess;
 import pgx.client.HttpPgxEngine;
 import pgx.client.PgxEngine;
+import pgx.client.PgxPlan;
 import pgx.client.PgxReport;
 import pgx.client.StubPgxEngine;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -55,6 +58,8 @@ public class PgxApp extends Application {
     private BorderPane root;
     private DiplotypeEntry entry;
     private ReportView reportView;
+    private PlanView planView;
+    private MedicationField medications;
     private Button runButton;
     private Label status;
 
@@ -80,6 +85,7 @@ public class PgxApp extends Application {
         stage.show();
 
         setStatus("Offline stub. Looking for an engine…");
+        loadVocabulary();
         bootstrapEngine();
     }
 
@@ -126,6 +132,7 @@ public class PgxApp extends Application {
             engine = new HttpPgxEngine(url);
 
             buildEntry();
+            loadVocabulary();
             selectQuietly(LIVE);
             setStatus(bundled == null
                     ? "Live engine at " + url + "."
@@ -172,12 +179,15 @@ public class PgxApp extends Application {
         source.getSelectionModel().select(OFFLINE);
         source.setOnAction(event -> switchEngine(source.getValue()));
 
+        medications = new MedicationField();
+        medications.setPrefWidth(300);
+
         runButton = new Button("Run report");
         runButton.getStyleClass().add("primary");
         runButton.setDisable(true);
         runButton.setOnAction(event -> runReport());
 
-        HBox bar = new HBox(14, branding, grow(), source, runButton);
+        HBox bar = new HBox(14, branding, grow(), medications, source, runButton);
         bar.getStyleClass().add("shell-header");
         bar.setAlignment(Pos.CENTER_LEFT);
 
@@ -185,7 +195,10 @@ public class PgxApp extends Application {
     }
 
     private Region reportPane() {
-        ScrollPane scroller = new ScrollPane(reportView);
+        planView = new PlanView(this::openLink);
+
+        VBox stack = new VBox(18, planView, reportView);
+        ScrollPane scroller = new ScrollPane(stack);
         scroller.setFitToWidth(true);
 
         return scroller;
@@ -200,6 +213,28 @@ public class PgxApp extends Application {
         bar.setAlignment(Pos.CENTER_LEFT);
 
         return bar;
+    }
+
+    /**
+     * Ask the engine which drugs it covers, for the medication box to complete
+     * against.
+     *
+     * Advisory only, so a failure is silent: the field falls back to free text
+     * and the report is unaffected. Nothing here blocks a run.
+     */
+    private void loadVocabulary() {
+        PgxEngine current = engine;
+        Task<List<String>> task = new Task<>() {
+            @Override
+            protected List<String> call() throws Exception {
+                return current.drugs().stream()
+                        .map(PgxReport.DrugSummary::drug)
+                        .toList();
+            }
+        };
+        task.setOnSucceeded(event -> medications.setVocabulary(task.getValue()));
+        task.setOnFailed(event -> medications.setVocabulary(List.of()));
+        run(task);
     }
 
     private void buildEntry() {
@@ -222,16 +257,18 @@ public class PgxApp extends Application {
                 if (Boolean.TRUE.equals(probe.getValue())) {
                     engine = live;
                     buildEntry();
+                    loadVocabulary();
                     setStatus("Live engine at " + live.baseUrl() + ".");
                 } else {
                     setError("No engine answered at " + live.baseUrl()
-                            + ". Staying on the offline stub.");
+                        + ". Staying on the offline stub.");
                 }
             });
             run(probe);
         } else {
             engine = new StubPgxEngine();
             buildEntry();
+            loadVocabulary();
             setStatus("Offline stub.");
         }
     }
@@ -245,39 +282,79 @@ public class PgxApp extends Application {
         }
         setStatus("Running…");
 
+        List<String> taking = parseMedications(medications.getText());
         PgxEngine current = engine;
-        Task<PgxReport> task = new Task<>() {
+
+        // With no medications there is nothing to derive a plan from, so the
+        // request stays the plain report it has always been
+        if (taking.isEmpty()) {
+            Task<PgxReport> task = new Task<>() {
+                @Override
+                protected PgxReport call() throws Exception {
+                    return current.report(diplotypes, null);
+                }
+            };
+            task.setOnSucceeded(event -> {
+                PgxReport report = task.getValue();
+                planView.clear();
+                reportView.show(report);
+                setStatus(describe(report));
+            });
+            task.setOnFailed(event -> failed(task, "The report could not be produced."));
+            run(task);
+            return;
+        }
+
+        Task<PgxPlan> task = new Task<>() {
             @Override
-            protected PgxReport call() throws Exception {
-                return current.report(diplotypes, null);
+            protected PgxPlan call() throws Exception {
+                return current.plan(diplotypes, taking);
             }
         };
         task.setOnSucceeded(event -> {
-            PgxReport report = task.getValue();
-            reportView.show(report);
-            setStatus(describe(report));
+            PgxPlan envelope = task.getValue();
+            reportView.show(envelope.report());
+            planView.show(envelope);
+            setStatus(describe(envelope.report()) + " · plan over " + taking.size() + " medication(s)");
         });
-        task.setOnFailed(event -> {
-            Throwable error = task.getException();
-            String message = error == null ? "Unknown error." : error.getMessage();
-            reportView.showMessage("The report could not be produced.\n\n" + message);
-            setError(message);
-        });
+        task.setOnFailed(event -> failed(task, "The plan could not be produced."));
         run(task);
     }
 
+    private void failed(Task<?> task, String headline) {
+        Throwable error = task.getException();
+        String message = error == null ? "Unknown error." : error.getMessage();
+
+        planView.clear();
+        reportView.showMessage(headline + "\n\n" + message);
+        setError(message);
+    }
+
+    private static List<String> parseMedications(String text) {
+        if (text == null || text.isBlank()) {
+            return List.of();
+        }
+
+        List<String> names = new ArrayList<>();
+
+        for (String part : text.split(",")) {
+            String name = part.trim();
+
+            if (!name.isEmpty()) {
+                names.add(name);
+            }
+        }
+        return names;
+    }
+
     private String describe(PgxReport report) {
-        long resolved = report.genes() == null ? 0
-                : report.genes().stream().filter(PgxReport.GeneResult::resolved).count();
-        long abstentions = report.drugs() == null ? 0
-                : report.drugs().stream()
-                        .filter(PgxReport.DrugRecommendation::isAbstention).count();
+        long resolved = report.genes() == null ? 0 : report.genes().stream().filter(PgxReport.GeneResult::resolved).count();
+        long abstentions = report.drugs() == null ? 0 : report.drugs().stream().filter(PgxReport.DrugRecommendation::isAbstention).count();
 
         int genes = report.genes() == null ? 0 : report.genes().size();
         int drugs = report.drugs() == null ? 0 : report.drugs().size();
 
-        return resolved + " of " + genes + " genes resolved · " + drugs
-                + " drugs · " + abstentions + " where the guideline declines to advise";
+        return resolved + " of " + genes + " genes resolved · " + drugs + " drugs · " + abstentions + " where the guideline declines to advise";
     }
 
     private void openLink(String url) {

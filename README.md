@@ -15,17 +15,22 @@ A pharmacogenomics prototype that maps a reported star-allele diplotype to a
 metabolizer phenotype, then matches that phenotype to published gene–drug
 recommendations. It covers **CYP2C19, CYP2D6 and CYP2B6**, and answers for
 every drug CPIC covers for those genes — 2,159 recommendations over 18,678
-diplotypes, built from CPIC v1.61.0. The written analysis focuses on six
-psychotropics: paroxetine, fluvoxamine, venlafaxine, vortioxetine,
-escitalopram and sertraline.
+diplotypes, built from CPIC v1.61.0. The written analysis focuses on various
+psychotropics.
 
-What it deliberately does **not** do is combine genes into a composite score
-or rank drugs best-to-worst. That layer is what distinguishes a commercial
-combinatorial test from the guidelines underneath it, and it is also the
-layer the evidence does not support. The engine reports the cited
-recommendation, names the genes that decided it, links the guideline, and
-stops — including when the guideline's answer is "no recommendation", which
-is reported as a result rather than hidden as a blank.
+What it deliberately does **not** do is fold genes together into a composite
+drug score the way a commercial combinatorial test does. Where several genes
+bear on one drug, the combination is CPIC's own multi-gene lookup key, not an
+arithmetic of ours. The engine reports the cited recommendation, names the
+genes that decided it, links the guideline, and stops — including when the
+guideline's answer is "no recommendation", which is reported as a result
+rather than hidden as a blank.
+
+There is one derived layer, and it is opt-in: supply a medication list and the
+engine will review it (see [Medication review](#medication-review)). That
+layer scores and orders drugs, which is exactly the thing this project is
+sceptical of — so every term, weight and abstention in it is printed on the
+card that carries the number, and the guideline text is quoted above it.
 
 > [!IMPORTANT]
 > *Educational prototype — not for clinical use or medical decisions.*
@@ -62,7 +67,7 @@ You could also run the engine application directly from source rather than using
 
 JavaFX is fetched by Apache Maven; nothing to install by hand.
 
-### 1. Build the knowledge base
+### 1a. Build the knowledge base
 
 The database is generated, not committed. Building it needs network access to
 `api.cpicpgx.org`.
@@ -82,6 +87,20 @@ Pin the versions. They are stamped into the database's `meta` table and
 surface in every report's provenance block, which is what makes a result
 reproducible months later.
 
+### 1b. Load the ClinPGx clinical annotations (optional)
+
+The toxicity term of the medication review reads ClinPGx annotations. Without
+them the term is `None` and the card says so rather than reporting "no
+toxicity found" — an absent table and an absent finding are different claims.
+
+```bash
+bash packaging/fetch-clinpgx.sh      # downloads and unpacks the TSVs
+python -m pgx.query.clinpgx --db data/cypgx.db
+```
+
+Adds 264 annotations, 1,296 genotype rows and 291 drug links. The data is
+CC BY-SA 4.0; see [Sources and licences](#sources-and-licences).
+
 ### 2. Query it
 
 **Command line** — one patient at a time, or a CSV batch:
@@ -94,6 +113,11 @@ python -m pgx.cli --db data/cypgx.db --gene CYP2C19=*2/*5 --gene CYP2D6=*4/*4 --
 
 ```bash
 python -m pgx.cli --db data/cypgx.db --batch data/cohort.csv --out reports.jsonl
+```
+
+```bash
+python -m pgx.cli --db data/cypgx.db --gene CYP2D6=*1/*4 \
+    --medication amitriptyline --medication paroxetine --pretty
 ```
 
 **HTTP service** — FastAPI on loopback:
@@ -124,7 +148,7 @@ engine, so it runs with nothing else started.
 
 ---
 
-## Build Distribution
+## Build Distributions
 
 ```bash
 bash packaging/build.sh  # any Linux or macOS (UNIX-based) system
@@ -149,18 +173,21 @@ platform you are targeting.
 
 ```
 pgx/
-  models.py        the report contract — schema 1.1
-  core/engine.py   resolution and matching. Imports pgx.models and nothing else
-  query/cpic.py    build step: CPIC API -> SQLite
-  api/main.py      FastAPI wrapper
-  service.py       runnable entry point, frozen by PyInstaller
-  cli.py           single and batch reports
-  notation.py      GeT-RM -> CPIC diplotype notation
-  activity.py      CYP2D6 activity-score parsing and banding
-  panel.py         masking a diplotype to what a limited assay would report
-  frequency.py     Hardy-Weinberg priors and phenotype posteriors
-client/            JavaFX client (Java 17, JavaFX 21)
-packaging/         build scripts and PyInstaller spec
+  models.py           the report contract — schema 1.1
+  core/engine.py      resolution and matching. Imports pgx.models and nothing else
+  query/cpic.py       build step: CPIC API -> SQLite
+  api/main.py         FastAPI wrapper
+  service.py          runnable entry point, frozen by PyInstaller
+  cli.py              single and batch reports
+  notation.py         GeT-RM -> CPIC diplotype notation
+  activity.py         CYP2D6 activity-score parsing and banding
+  panel.py            masking a diplotype to what a limited assay would report
+  frequency.py        Hardy-Weinberg priors and phenotype posteriors
+  plan.py             medication review: phenoconversion, scoring, alternatives
+  query/clinpgx.py    build step: ClinPGx annotation TSVs -> SQLite
+client/               JavaFX client (Java 17, JavaFX 21)
+packaging/            build scripts and PyInstaller spec
+tools/                validation experiments and verify_contract.py
 ```
 
 ## Tests
@@ -170,6 +197,31 @@ python -m unittest discover -s tests -q
 ```
 
 No network and no `data/cypgx.db` required, the suite builds its own fixture.
+
+### The client contract
+
+The service and the desktop client are checked against each other separately.
+This one needs the knowledge base built, because it starts a real engine:
+
+```bash
+python tools/verify_contract.py
+```
+
+It reads the expected schema versions out of `PgxReport.java` and
+`PgxPlan.java` rather than restating them. Hardcoding them meant the client
+could be bumped to a version the engine does not speak while this tool still
+passed, which is the one failure it most needs to catch — the client throws on
+a schema mismatch, so a drift of one digit makes every report fail at runtime.
+
+### The k-NN fallback
+
+`pgx/plan.py` uses scikit-learn for the same-class alternatives when it is
+installed and a hand-rolled implementation when it is not. The two must agree,
+or the suggestions would depend on what happens to be in the environment:
+
+```bash
+python tools/compare_knn.py --db data/cypgx.db
+```
 
 ## Validation
 
@@ -191,6 +243,26 @@ Phenotype accuracy when each true diplotype is masked down to what a given
 panel would have reported, then re-resolved. The posterior is deliberately 
 not exposed through the report contract: on these
 results it would improve one gene of three and degrade another. 
+
+## Predictive analytics
+
+## k-Nearest neighbours
+
+The machine learning in the engine is a k-nearest-neighbour (k-NN) lookup, and
+it ranks candidates rather than predicting anything.
+
+When a reviewed drug scores 3.0 or above, or the guideline declines to advise,
+the card offers same-class candidates. The pool is a hand-maintained table of
+32 drugs across 9 therapeutic classes, minus anything already in the
+medication list. Ranking is Euclidean distance over six features: three flags
+for which of CYP2C19, CYP2D6 and CYP2B6 CPIC pairs the drug with, the CPIC
+evidence weight, the strongest ClinPGx toxicity weight, and the annotation
+count capped at five.
+
+It's retrieval, not inference. Nothing there is fitted; the features are published
+metadata. Distance measures how alike two drugs are in how well they have been
+studied and which enzymes clear them, not how likely either is to work, so a
+candidate is a reason to raise something in conversation and nothing more.
 
 ## The model
 
@@ -279,8 +351,10 @@ the mask becomes injective.
 ## Sources and licences
 
 - Gene–drug recommendations, diplotype–phenotype tables and allele functions:
-  [CPIC / ClinPGx](https://cpicpgx.org), retrieved through their public REST API.
-  Guideline text is reproduced verbatim and attributed in every report.
+  [CPIC / ClinPGx](https://cpicpgx.org), retrieved through their public REST
+  API. Clinical annotations and drug labels: ClinPGx bulk downloads, licensed
+  **CC BY-SA 4.0**. Guideline and annotation text is reproduced verbatim and
+  attributed in every report.
 - Reference diplotypes: [CDC GeT-RM](https://www.cdc.gov/labquality/get-rm.html).
 - Typefaces: Cascadia Mono and Courier Prime, both SIL OFL 1.1 — see
   `client/src/main/resources/fonts/NOTICE.txt`.

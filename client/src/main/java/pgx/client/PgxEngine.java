@@ -39,6 +39,15 @@ public interface PgxEngine {
         return drugs(false);
     }
 
+    /**
+     * A report plus a review of the patient's current medications, derived
+     * from the report and the medication list together.
+     *
+     * Derived, not guideline: the plan is produced by a weighted model, and
+     * the interface is expected to render its ledger, not only its score.
+     */
+    PgxPlan plan(Map<String, String> diplotypes, List<String> medications) throws PgxException;
+
     /** Cheap liveness check for a status indicator. Never throws. */
     boolean healthy();
 
